@@ -198,3 +198,20 @@ export function roman(n) {
 export function romanTrue(n) {
   return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n];
 }
+
+// Is a locally installed font present? (compares glyph widths against a fallback)
+const fontCache = new Map();
+export function hasFont(name) {
+  if (fontCache.has(name)) return fontCache.get(name);
+  const c = canvas(10, 10).getContext('2d');
+  const probe = 'mmmmmmmmmmlli10WQ@';
+  let ok = false;
+  for (const base of ['monospace', 'serif', 'sans-serif']) {
+    c.font = `72px ${base}`;
+    const w0 = c.measureText(probe).width;
+    c.font = `72px '${name}', ${base}`;
+    if (c.measureText(probe).width !== w0) ok = true;
+  }
+  fontCache.set(name, ok);
+  return ok;
+}
