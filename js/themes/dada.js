@@ -1,4 +1,4 @@
-// Dadá — a clock glued together "according to the laws of chance".
+// Dada — a clock glued together "according to the laws of chance".
 // The hour hand is a manicule ☞, the minute hand a strip torn from a newspaper with a
 // red paper arrow, the seconds a red sewing thread with a button. The numerals are cut
 // from different papers, like a ransom note. Around it: Duchamp's bicycle wheel and

@@ -1,6 +1,6 @@
 // Pop — a comic-book panel: a twin-bell alarm clock inked in thick black lines on a
-// field of Ben-Day dots. "TIC!" and "TAC!" burst out on alternate seconds, a caption
-// box keeps the time ("ENQUANTO ISSO, ÀS 10:09…") and someone off-panel exclaims it in
+// field of Ben-Day dots. "TICK!" and "TOCK!" burst out on alternate seconds, a caption
+// box keeps the time ("MEANWHILE, AT 10:09…") and someone off-panel exclaims it in
 // words. On the hour, the bells ring. Cheap newsprint, slightly off-register.
 import { layer, surface, TAU, clamp, ease, hasFont } from '../lib/canvas.js';
 import { makeRng } from '../lib/rng.js';
@@ -19,31 +19,26 @@ const YEL = '#ffd31a';
 const CYAN = '#25a8e0';
 const PAPER = '#f7f0dc';
 
-const UNITS = ['', 'UM', 'DOIS', 'TRÊS', 'QUATRO', 'CINCO', 'SEIS', 'SETE', 'OITO', 'NOVE'];
-const TEENS = ['DEZ', 'ONZE', 'DOZE', 'TREZE', 'CATORZE', 'QUINZE', 'DEZESSEIS', 'DEZESSETE', 'DEZOITO', 'DEZENOVE'];
-const TENS = ['', '', 'VINTE', 'TRINTA', 'QUARENTA', 'CINQUENTA'];
-const HOURS_F = ['MEIA-NOITE', 'UMA', 'DUAS', 'TRÊS', 'QUATRO', 'CINCO', 'SEIS', 'SETE', 'OITO', 'NOVE', 'DEZ', 'ONZE', 'MEIO-DIA'];
+const UNITS = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+const TEENS = ['TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+const TENS = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY'];
+const HOURS_F = ['TWELVE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN'];
 
 function minutesWords(m) {
-  if (m === 30) return 'MEIA';
-  if (m < 10) return UNITS[m];
+  if (m < 10) return `OH-${UNITS[m]}`;
   if (m < 20) return TEENS[m - 10];
   const u = m % 10;
-  return TENS[Math.floor(m / 10)] + (u ? ' E ' + UNITS[u] : '');
+  return TENS[Math.floor(m / 10)] + (u ? `-${UNITS[u]}` : '');
 }
 
-// "JÁ SÃO DEZ E NOVE" / "DA MANHÃ?!"
+// "IT’S ALREADY TEN-OH-NINE" / "IN THE MORNING?!"
 export function exclaim(h, m) {
-  const h12 = h === 0 || h === 12 ? h : h % 12;
-  const name = h12 === 0 ? HOURS_F[0] : h12 === 12 ? HOURS_F[12] : HOURS_F[h12];
-  const singular = h12 === 0 || h12 === 12 || h12 === 1;
-  let line = `JÁ ${singular ? 'É' : 'SÃO'} ${name}`;
-  if (m === 0) {
-    if (h12 !== 0 && h12 !== 12) line += h12 === 1 ? ' HORA' : ' HORAS';
-  } else line += ` E ${minutesWords(m)}`;
-  let part = '';
-  if (h12 !== 0 && h12 !== 12) part = h < 6 ? 'DA MADRUGADA' : h < 12 ? 'DA MANHÃ' : h < 18 ? 'DA TARDE' : 'DA NOITE';
-  return part ? [line, `${part}?!`] : [`${line}?!`];
+  if (m === 0 && h === 0) return ['IT’S MIDNIGHT', 'ALREADY?!'];
+  if (m === 0 && h === 12) return ['IT’S NOON', 'ALREADY?!'];
+  const name = HOURS_F[h % 12];
+  const time = m === 0 ? `${name} O’CLOCK` : m < 10 ? `${name}-${minutesWords(m)}` : `${name} ${minutesWords(m)}`;
+  const part = h < 5 ? 'AT NIGHT' : h < 12 ? 'IN THE MORNING' : h < 18 ? 'IN THE AFTERNOON' : h < 22 ? 'IN THE EVENING' : 'AT NIGHT';
+  return [`IT’S ALREADY ${time}`, `${part}?!`];
 }
 
 function create(root, env) {
@@ -286,7 +281,7 @@ function create(root, env) {
     }
     x.font = comic(R * 0.075);
     x.fillStyle = RED;
-    x.fillText('SUPER RELÓGIO', 0, R * 0.3);
+    x.fillText('SUPER CLOCK', 0, R * 0.3);
     sp.S2 = S2;
     return sp;
   }
@@ -490,12 +485,12 @@ function create(root, env) {
     x.fill();
     x.restore();
 
-    // TIC! / TAC! / TRIIIM!
+    // TICK! / TOCK! / RIIING!
     {
       const pop = ease.outBack(clamp(t.milli / 150, 0, 1));
       const fade = 1 - clamp((t.milli - 700) / 300, 0, 1);
       const even = t.s % 2 === 0;
-      const text = ringing ? 'TRIIIM!' : even ? 'TIC!' : 'TAC!';
+      const text = ringing ? 'RIIING!' : even ? 'TICK!' : 'TOCK!';
       const br = R * (ringing ? 0.62 : 0.42);
       let bx;
       let by;
@@ -515,7 +510,7 @@ function create(root, env) {
     const hh = displayHour(t.h, env.h24);
     const hs = env.h24 ? pad2(hh) : String(hh);
     const capSize = Math.max(14, Math.min(w, h) * (portrait ? 0.042 : 0.038));
-    caption(x, `ENQUANTO ISSO, ÀS ${hs}:${pad2(t.m)}…`, panel.x + capSize * 0.6, panel.y + capSize * 0.6, panel.w * 0.8, capSize);
+    caption(x, `MEANWHILE, AT ${hs}:${pad2(t.m)}…`, panel.x + capSize * 0.6, panel.y + capSize * 0.6, panel.w * 0.8, capSize);
     const lines = exclaim(t.h, t.m);
     const bs = Math.max(13, Math.min(w, h) * (portrait ? 0.04 : 0.036));
     if (portrait) {

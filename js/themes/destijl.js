@@ -1,4 +1,4 @@
-// Neoplástico — a painting in the manner of De Stijl that repaints itself: the hours
+// Neoplastic — a painting in the manner of De Stijl that repaints itself: the hours
 // and minutes are set in a type built from rectangles, the composition around them is
 // redivided every hour and recoloured every minute, and a blue bar grows with the
 // seconds. Oil on canvas: brush marks, canvas weave and a little craquelure.

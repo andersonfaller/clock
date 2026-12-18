@@ -44,6 +44,21 @@ export const SEG_DIGITS = {
   H: 'bcefg',
   L: 'def',
   o: 'cdeg',
+  // enough letters for a digital watch's mode names (ST, TR, AL, on, oF, SPL…)
+  S: 'afgcd',
+  t: 'defg',
+  r: 'eg',
+  C: 'adef',
+  c: 'deg',
+  n: 'ceg',
+  F: 'aefg',
+  d: 'bcdeg',
+  b: 'cdefg',
+  U: 'bcdef',
+  u: 'cde',
+  h: 'cefg',
+  y: 'bcdfg',
+  O: 'abcdef',
 };
 
 // Hexagonal segment polygons. t = thickness, gap = space between segments.

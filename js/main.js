@@ -1,7 +1,9 @@
 // Shell: picks a style, keeps it fed with the time, and hosts the discreet controls.
-import { THEMES, GROUPS } from './themes/index.js';
-import { nowMs, timeAt, pad2, DIAS, MESES } from './time.js';
+import { THEMES, GROUPS, ALIASES } from './themes/index.js';
+import { nowMs, timeAt, pad2, DAYS, MONTHS } from './time.js';
 import { pickDpr } from './lib/canvas.js';
+import * as fx from './fx.js';
+import { initFxUi } from './fxui.js';
 
 const stage = document.getElementById('stage');
 const ui = document.getElementById('ui');
@@ -12,11 +14,14 @@ const panelGroups = document.getElementById('panel-groups');
 const panelOpts = document.getElementById('panel-opts');
 const toastEl = document.getElementById('toast');
 const srEl = document.getElementById('sr-time');
+const hudEl = document.getElementById('fx-hud');
+const ringEl = document.getElementById('ring');
 
 const store = {
-  get(k, d) {
+  get(k, d, legacy) {
     try {
-      const v = localStorage.getItem(k);
+      let v = localStorage.getItem(k);
+      if (v === null && legacy) v = localStorage.getItem(legacy);
       return v === null ? d : JSON.parse(v);
     } catch {
       return d;
@@ -33,9 +38,10 @@ const store = {
 
 // Options every style can read on each frame.
 const env = {
-  h24: store.get('relogio.h24', true),
+  h24: store.get('clock.h24', true, 'relogio.h24'),
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
   rev: 0, // bumped whenever an option changes
+  fx, // stopwatch, timer and alarm
 };
 
 /* ------------------------------------------------------------ the stage */
@@ -51,7 +57,8 @@ function measure() {
 }
 
 function findTheme(id) {
-  return THEMES.find((t) => t.id === id);
+  if (!id) return undefined;
+  return THEMES.find((t) => t.id === id) || THEMES.find((t) => t.id === ALIASES[id]);
 }
 
 async function select(id, how = {}) {
@@ -80,6 +87,7 @@ async function select(id, how = {}) {
   live.push(entry);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('entering')));
   if (old) {
+    old.root.style.pointerEvents = 'none';
     setTimeout(() => {
       const i = live.indexOf(old);
       if (i >= 0) live.splice(i, 1);
@@ -91,12 +99,12 @@ async function select(id, how = {}) {
       old.root.remove();
     }, 650);
   }
-  store.set('relogio.estilo', def.id);
+  store.set('clock.style', def.id);
   if (location.hash.slice(1) !== def.id) history.replaceState(null, '', `#${def.id}`);
-  document.title = `Relógio · ${def.name}`;
+  document.title = `Clock · ${def.name}`;
   markCurrent();
   if (how.toast) toast(def.name);
-  srEl.textContent = `Estilo ${def.name}`;
+  srEl.textContent = `${def.name} style`;
 }
 
 function step(dir) {
@@ -121,11 +129,22 @@ function onResize() {
 new ResizeObserver(onResize).observe(stage);
 window.addEventListener('resize', onResize);
 
+// Which of the functions the style on screen is showing by itself.
+const NONE = new Set();
+function shown() {
+  if (!current) return NONE;
+  const dyn = current.inst.shows?.();
+  if (dyn) return dyn; // a Set
+  if (!current.def.shows) return NONE;
+  return (current.def.showsSet ??= new Set(current.def.shows));
+}
+
 /* ---------------------------------------------------------------- loop */
 
 let lastMinute = -1;
 function loop() {
   const t = timeAt(nowMs());
+  fx.tick(t);
   for (const e of live) {
     try {
       e.inst.frame(t);
@@ -133,9 +152,10 @@ function loop() {
       console.error(err);
     }
   }
+  fxui.update(t);
   if (t.m !== lastMinute) {
     lastMinute = t.m;
-    stage.setAttribute('aria-label', `Relógio: ${pad2(t.h)}:${pad2(t.m)}, ${DIAS[t.wday]}, ${t.day} de ${MESES[t.month]}`);
+    stage.setAttribute('aria-label', `Clock: ${pad2(t.h)}:${pad2(t.m)}, ${DAYS[t.wday]}, ${MONTHS[t.month]} ${t.day}`);
   }
   requestAnimationFrame(loop);
 }
@@ -148,7 +168,7 @@ function wake(ms = 2600) {
   document.body.classList.remove('idle');
   clearTimeout(awakeTimer);
   awakeTimer = setTimeout(() => {
-    if (panelOpen()) return;
+    if (openPop) return;
     document.body.classList.remove('awake');
     document.body.classList.add('idle');
   }, ms);
@@ -166,18 +186,37 @@ window.addEventListener('pointermove', (e) => {
 });
 window.addEventListener('pointerdown', (e) => wake(e.pointerType === 'touch' ? 4200 : 2600));
 
-function panelOpen() {
-  return !panel.hidden;
-}
+// Two popovers share the corner: the styles and the functions. One at a time.
+let openPop = null; // 'style' | 'fx' | null
 
-function openPanel(open) {
-  panel.hidden = !open;
-  btnStyle.setAttribute('aria-expanded', String(open));
-  document.body.classList.toggle('panel-open', open);
-  if (open) {
+const fxui = initFxUi({
+  env,
+  store,
+  shown,
+  onOpen: (open) => setPop(open ? 'fx' : null),
+});
+
+function setPop(which) {
+  openPop = which;
+  panel.hidden = which !== 'style';
+  fxui.panel.hidden = which !== 'fx';
+  btnStyle.setAttribute('aria-expanded', String(which === 'style'));
+  fxui.btn.setAttribute('aria-expanded', String(which === 'fx'));
+  document.body.classList.toggle('panel-open', Boolean(which));
+  if (which === 'style') {
     const cur = panel.querySelector('.opt[aria-current="true"]') || panel.querySelector('.opt');
     cur?.focus({ preventScroll: true });
-  } else wake();
+  } else if (which === 'fx') {
+    fxui.refresh();
+    fxui.panel.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+  } else {
+    if (panel.contains(document.activeElement) || fxui.panel.contains(document.activeElement)) document.activeElement.blur();
+    wake();
+  }
+}
+
+function togglePop(which) {
+  setPop(openPop === which ? null : which);
 }
 
 function buildPanel() {
@@ -211,18 +250,19 @@ function buildPanel() {
   const chip = document.createElement('button');
   chip.type = 'button';
   chip.className = 'chip';
-  chip.textContent = '24 h';
+  chip.textContent = '24-hour';
   chip.setAttribute('aria-pressed', String(env.h24));
-  chip.title = 'Mostrar as horas de 0 a 23 nos relógios digitais';
+  chip.title = 'Show hours from 0 to 23 on the digital clocks';
   chip.addEventListener('click', () => {
     env.h24 = !env.h24;
     env.rev++;
-    store.set('relogio.h24', env.h24);
+    store.set('clock.h24', env.h24);
     chip.setAttribute('aria-pressed', String(env.h24));
+    fxui.refresh();
   });
   const hint = document.createElement('span');
   hint.className = 'hint';
-  hint.textContent = '← → trocar · F tela cheia';
+  hint.textContent = '← → switch · F full screen · T timers';
   panelOpts.append(chip, hint);
 }
 
@@ -232,13 +272,18 @@ function markCurrent() {
 
 btnStyle.addEventListener('click', (e) => {
   e.stopPropagation();
-  openPanel(!panelOpen());
+  togglePop('style');
+});
+fxui.btn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  togglePop('fx');
 });
 
 document.addEventListener('pointerdown', (e) => {
-  if (!panelOpen()) return;
-  if (panel.contains(e.target) || ui.contains(e.target)) return;
-  openPanel(false);
+  if (!openPop) return;
+  const t = e.target;
+  if (panel.contains(t) || fxui.panel.contains(t) || ui.contains(t) || hudEl.contains(t) || ringEl.contains(t)) return;
+  setPop(null);
 });
 
 let toastTimer = 0;
@@ -273,7 +318,7 @@ let wakeLock = null;
 async function syncFs() {
   const fs = isFs();
   document.body.classList.toggle('fullscreen', fs);
-  btnFs.setAttribute('aria-label', fs ? 'Sair da tela cheia' : 'Tela cheia');
+  btnFs.setAttribute('aria-label', fs ? 'Exit full screen' : 'Full screen');
   // a clock on display should not let the screen go to sleep
   try {
     if (fs && 'wakeLock' in navigator && !wakeLock) {
@@ -298,28 +343,56 @@ btnFs.addEventListener('click', toggleFs);
 
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  const inPanel = panel.contains(document.activeElement);
+  const a = document.activeElement;
+  const typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
+  const onButton = a && a.tagName === 'BUTTON';
+  const inStyles = panel.contains(a);
+  const inFx = fxui.panel.contains(a);
+  if (e.key === 'Escape') {
+    if (fx.ringing()) fx.dismiss();
+    else if (openPop) setPop(null);
+    wake();
+    return;
+  }
+  if (typing) return;
   switch (e.key) {
     case 'ArrowRight':
     case 'ArrowDown':
-      if (inPanel) return moveFocus(1, e);
+      if (inStyles) return moveFocus(1, e);
+      if (inFx) return;
       step(1);
       break;
     case 'ArrowLeft':
     case 'ArrowUp':
-      if (inPanel) return moveFocus(-1, e);
+      if (inStyles) return moveFocus(-1, e);
+      if (inFx) return;
       step(-1);
       break;
     case 'f':
     case 'F':
       toggleFs();
       break;
-    case 'Escape':
-      if (panelOpen()) openPanel(false);
-      break;
+    case 's':
+    case 'S':
     case 'e':
     case 'E':
-      openPanel(!panelOpen());
+      togglePop('style');
+      break;
+    case 't':
+    case 'T':
+      togglePop('fx');
+      break;
+    case ' ':
+      if (onButton) return;
+      e.preventDefault();
+      if (fx.ringing()) fx.dismiss();
+      else fx.swToggle();
+      break;
+    case 'r':
+    case 'R':
+    case 'l':
+    case 'L':
+      fx.swLapOrReset();
       break;
     default:
       return;
@@ -351,15 +424,15 @@ stage.addEventListener('pointerup', (e) => {
 });
 
 window.addEventListener('hashchange', () => {
-  const id = location.hash.slice(1);
-  if (findTheme(id)) select(id);
+  const def = findTheme(location.hash.slice(1));
+  if (def) select(def.id);
 });
 
 /* --------------------------------------------------------------- start */
 
 buildPanel();
-const first = findTheme(location.hash.slice(1))?.id || store.get('relogio.estilo', null) || THEMES[0].id;
-select(first);
+const first = findTheme(location.hash.slice(1)) || findTheme(store.get('clock.style', null, 'relogio.estilo')) || THEMES[0];
+select(first.id);
 requestAnimationFrame(loop);
 
 // warm the module cache so switching is instant

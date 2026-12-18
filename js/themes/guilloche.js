@@ -1,4 +1,4 @@
-// Guilhochê — a dress watch: a silver dial engine-turned into a rosette, Breguet
+// Guilloché — a dress watch: a silver dial engine-turned into a rosette, Breguet
 // numerals, blued "pomme" hands, a moon-phase display that follows the real Moon,
 // a date window and small seconds. Rose-gold case with a fluted edge, alligator strap.
 import { layer, surface, grain, roundRect, TAU, SERIF } from '../lib/canvas.js';
@@ -246,7 +246,7 @@ function create(root) {
       x.stroke();
     }
     x.font = `600 ${R * 0.026}px ${SERIF}`;
-    x.fillText('FASE DA LUA', moonC.x, s.moonY + R * 0.07);
+    x.fillText('MOON PHASE', moonC.x, s.moonY + R * 0.07);
     // small seconds numbers
     x.font = ITALIC.replace('SIZE', `${R * 0.045}px`);
     for (let i = 0; i < 60; i++) {
@@ -263,9 +263,9 @@ function create(root) {
     // engraved signature
     x.font = ITALIC.replace('SIZE', `${R * 0.05}px`);
     x.fillStyle = '#1f2533';
-    x.fillText('Guilhochê à mão', cx, cy - R * 0.1);
+    x.fillText('Hand guilloché', cx, cy - R * 0.1);
     x.font = `600 ${R * 0.024}px ${SERIF}`;
-    x.fillText('CORDA MANUAL', cx, cy + R * 0.155);
+    x.fillText('HAND WOUND', cx, cy + R * 0.155);
 
     // date window frame
     const dw = R * 0.13;

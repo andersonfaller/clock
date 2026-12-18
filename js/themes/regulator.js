@@ -1,4 +1,4 @@
-// Regulador — a wall regulator in a walnut case. Regulator dial (minutes from the
+// Regulator — a wall regulator in a walnut case. Regulator dial (minutes from the
 // centre, hours and seconds on their own circles), and through an opening in the dial
 // the Graham dead-beat escapement: a 30-tooth escape wheel that steps half a tooth for
 // every swing of the seconds pendulum, which passes the centre on each whole second.
@@ -482,12 +482,12 @@ function create(root) {
       dx.restore();
     }
     dx.font = `italic 500 ${R * 0.066}px ${SERIF}`;
-    dx.fillText('Regulador', cx - R * 0.48, cy - R * 0.02);
+    dx.fillText('Regulator', cx - R * 0.48, cy - R * 0.02);
     dx.font = `500 ${R * 0.05}px ${SERIF}`;
-    dx.fillText('Nº 1789', cx + R * 0.48, cy - R * 0.02);
+    dx.fillText('No. 1789', cx + R * 0.48, cy - R * 0.02);
     dx.font = `600 ${R * 0.024}px ${SERIF}`;
-    dx.fillText('ESCAPE GRAHAM', cx - R * 0.48, cy + R * 0.05);
-    dx.fillText('PÊNDULO DE GRELHA', cx + R * 0.48, cy + R * 0.05);
+    dx.fillText('GRAHAM ESCAPEMENT', cx - R * 0.48, cy + R * 0.05);
+    dx.fillText('GRIDIRON PENDULUM', cx + R * 0.48, cy + R * 0.05);
     // cut the opening and give it a polished brass edge
     dx.save();
     dx.globalCompositeOperation = 'destination-out';

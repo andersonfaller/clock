@@ -1,23 +1,119 @@
-// Cristal líquido — a giant digital wristwatch. The reflective LCD shows its segments
-// with the little shadow they cast on the reflector behind the glass, faint ghosts of
-// the unlit ones, and a backlight that comes on when the face is touched.
-import { layer, surface, grain, roundRect, clamp, CONDENSED, SANS, TAU } from '../lib/canvas.js';
+// Liquid crystal — a giant digital wristwatch, and a working one: its four buttons run
+// the alarm, the 1/100-second chronograph (with splits) and the countdown timer, as on
+// the real thing. The reflective LCD shows its segments with the little shadow they
+// cast on the reflector behind the glass, faint ghosts of the unlit ones, and a
+// backlight that comes on with the LIGHT button or a touch of the face.
+import { layer, surface, grain, roundRect, CONDENSED, SANS, TAU } from '../lib/canvas.js';
 import { SEG_DIGITS, segmentPolys, polyPath } from '../lib/fonts.js';
-import { DIAS3, displayHour, pad2 } from '../time.js';
+import { DAYS2, displayHour, pad2 } from '../time.js';
 
 const SEGS = segmentPolys(100, 180, 15, 2.6);
 const SLANT = 0.09;
+const MODES = ['time', 'chr', 'tmr', 'alm'];
+// the four pushers: [side, height] on the case, and what is printed beside them
+const BUTTONS = [
+  { id: 'light', sx: -1, sy: -0.27, label: 'LIGHT' },
+  { id: 'mode', sx: -1, sy: 0.27, label: 'MODE' },
+  { id: 'start', sx: 1, sy: -0.27, label: 'START·STOP' },
+  { id: 'reset', sx: 1, sy: 0.27, label: 'LAP·RESET' },
+];
 
 function create(root, env) {
   const L = layer(root);
   const ctx = L.ctx;
+  const fx = env.fx;
   let S = null;
   let lastKey = '';
   let lightUntil = 0;
+  let mode = 'time';
+  let lastPress = 0;
+  let pressed = null; // { id, until }
+  let hold = null; // { id, t0, next } — a button held down to run through values
+  let split = null; // { value, lap, until }
 
-  root.addEventListener('click', () => {
-    lightUntil = performance.now() + 3500;
+  function local(e) {
+    const r = root.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function hit(p) {
+    if (!S) return null;
+    for (const b of S.buttons) if (p.x >= b.hx0 && p.x <= b.hx1 && p.y >= b.hy0 && p.y <= b.hy1) return b.id;
+    return null;
+  }
+
+  // what a held button keeps doing
+  function repeatable(id) {
+    if (id !== 'reset') return false;
+    if (mode === 'alm') return true;
+    return mode === 'tmr' && fx.tmAtStart();
+  }
+
+  function stepHeld(id, big) {
+    if (id !== 'reset') return;
+    if (mode === 'alm') fx.alNudge(big ? 10 : 1);
+    else if (mode === 'tmr') {
+      const d = fx.tmDuration() + (big ? 10 : 1) * 60000;
+      fx.tmSet(d >= 24 * 3600000 ? 60000 : d);
+    }
+  }
+
+  function press(id) {
+    const now = performance.now();
+    lastPress = now;
+    pressed = { id, until: now + 160 };
     lastKey = '';
+    if (id === 'light') {
+      lightUntil = now + 3500;
+      return;
+    }
+    fx.chirp();
+    if (fx.ringing()) {
+      fx.dismiss(); // any button silences it, as on a watch
+      return;
+    }
+    if (id === 'mode') {
+      mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+      split = null;
+      return;
+    }
+    if (mode === 'chr') {
+      if (id === 'start') fx.swToggle();
+      else if (fx.swRunning()) {
+        fx.swLap();
+        split = { value: fx.swLastLap(), lap: fx.swLaps().length, until: now + 4000 };
+      } else {
+        fx.swReset();
+        split = null;
+      }
+    } else if (mode === 'tmr') {
+      if (id === 'start') fx.tmToggle();
+      else if (fx.tmRunning()) return;
+      else if (!fx.tmAtStart()) fx.tmReset();
+      else stepHeld(id, false);
+    } else if (mode === 'alm') {
+      if (id === 'start') fx.alToggle();
+      else stepHeld(id, false);
+    }
+  }
+
+  root.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    const id = hit(local(e));
+    if (!id) {
+      lightUntil = performance.now() + 3500; // a touch of the face lights it
+      lastKey = '';
+      return;
+    }
+    press(id);
+    if (repeatable(id)) hold = { id, t0: performance.now(), next: performance.now() + 480 };
+  });
+  const release = () => (hold = null);
+  root.addEventListener('pointerup', release);
+  root.addEventListener('pointercancel', release);
+  root.addEventListener('pointerleave', release);
+  root.addEventListener('pointermove', (e) => {
+    root.style.cursor = hit(local(e)) ? 'pointer' : '';
   });
 
   function layout(w, h) {
@@ -58,7 +154,7 @@ function create(root, env) {
     els.push({ type: 'text', key: 'pm', text: 'PM', x: P.x + u * 8, y: P.y + v * 24, s: v * 9 });
     els.push({ type: 'text', key: 'h24', text: '24', x: P.x + u * 19, y: P.y + v * 24, s: v * 9 });
     els.push({ type: 'bell', key: 'bell', x: P.x + u * 32, y: P.y + v * 24, s: v * 10 });
-    els.push({ type: 'note', key: 'note', x: P.x + u * 43, y: P.y + v * 24, s: v * 10 });
+    els.push({ type: 'text', key: 'spl', text: 'SPL', x: P.x + u * 46, y: P.y + v * 24, s: v * 9 });
     // the time, sized so the whole row fits the panel
     let th = v * 52;
     const fitW = P.w * 0.92;
@@ -139,22 +235,6 @@ function create(root, env) {
       x.beginPath();
       x.arc(e.x, e.y + s * 0.4, s * 0.1, 0, TAU);
       x.fill();
-    } else if (e.type === 'note') {
-      if (on && !lit[e.key]) return;
-      const s = e.s;
-      x.beginPath();
-      x.ellipse(e.x - s * 0.2, e.y + s * 0.28, s * 0.16, s * 0.11, -0.4, 0, TAU);
-      x.ellipse(e.x + s * 0.24, e.y + s * 0.18, s * 0.16, s * 0.11, -0.4, 0, TAU);
-      x.fill();
-      x.fillRect(e.x - s * 0.08, e.y - s * 0.4, s * 0.06, s * 0.68);
-      x.fillRect(e.x + s * 0.36, e.y - s * 0.5, s * 0.06, s * 0.68);
-      x.beginPath();
-      x.moveTo(e.x - s * 0.08, e.y - s * 0.4);
-      x.lineTo(e.x + s * 0.42, e.y - s * 0.5);
-      x.lineTo(e.x + s * 0.42, e.y - s * 0.34);
-      x.lineTo(e.x - s * 0.08, e.y - s * 0.24);
-      x.closePath();
-      x.fill();
     }
   }
 
@@ -229,18 +309,45 @@ function create(root, env) {
         }
       }
     }
-    // buttons on the sides
+    // buttons on the sides, and the generous areas that press them
     const bw = CW * 0.05;
     const bh = CH * 0.07;
-    for (const [sx, sy] of [
-      [-1, -0.27],
-      [-1, 0.27],
-      [1, -0.27],
-      [1, 0.27],
-    ]) {
-      const bx = sx < 0 ? cx - CW / 2 - bw * 0.7 : cx + CW / 2 - bw * 0.3;
-      button(b, bx, cy + sy * CH - bh / 2, bw, bh, dpr);
+    const buttons = BUTTONS.map((d) => {
+      const bx = d.sx < 0 ? cx - CW / 2 - bw * 0.7 : cx + CW / 2 - bw * 0.3;
+      const by = cy + d.sy * CH - bh / 2;
+      const edge = cx + (d.sx * CW) / 2;
+      const reach = Math.max(CW * 0.14, 36);
+      const tall = Math.max(CH * 0.24, 44);
+      return {
+        ...d,
+        bx,
+        by,
+        bw,
+        bh,
+        edge,
+        hx0: d.sx < 0 ? edge - bw * 2 : edge - reach,
+        hx1: d.sx < 0 ? edge + reach : edge + bw * 2,
+        hy0: cy + d.sy * CH - tall / 2,
+        hy1: cy + d.sy * CH + tall / 2,
+      };
+    });
+    // the desk and strap alone, to patch in behind a pushed-in button
+    // (with the case's shadow, which falls there too)
+    const bare = surface(w, h, dpr);
+    {
+      const c = bare.ctx;
+      c.drawImage(back.canvas, 0, 0, w, h);
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.8)';
+      c.shadowBlur = CH * 0.08 * dpr;
+      c.shadowOffsetY = CH * 0.03 * dpr;
+      c.fillStyle = '#151618';
+      c.beginPath();
+      roundRect(c, cx - CW / 2, cy - CH / 2, CW, CH, CH * 0.22);
+      c.fill();
+      c.restore();
     }
+    for (const k of buttons) button(b, k.bx, k.by, k.bw, k.bh, dpr);
     // the resin case
     const r = CH * 0.22;
     b.save();
@@ -293,17 +400,17 @@ function create(root, env) {
     b.font = `700 ${ls}px ${SANS}`;
     b.textBaseline = 'middle';
     b.textAlign = 'left';
-    b.fillText('LUZ', IB.x + CW * 0.012, IB.y + CH * 0.04);
-    b.fillText('MODO', IB.x + CW * 0.012, IB.y + IB.h - CH * 0.04);
+    b.fillText(BUTTONS[0].label, IB.x + CW * 0.012, IB.y + CH * 0.04);
+    b.fillText(BUTTONS[1].label, IB.x + CW * 0.012, IB.y + IB.h - CH * 0.04);
     b.textAlign = 'right';
-    b.fillText('INICIAR', IB.x + IB.w - CW * 0.012, IB.y + CH * 0.04);
-    b.fillText('ZERAR', IB.x + IB.w - CW * 0.012, IB.y + IB.h - CH * 0.04);
+    b.fillText(BUTTONS[2].label, IB.x + IB.w - CW * 0.012, IB.y + CH * 0.04);
+    b.fillText(BUTTONS[3].label, IB.x + IB.w - CW * 0.012, IB.y + IB.h - CH * 0.04);
     b.textAlign = 'center';
     b.font = `800 ${ls * 1.1}px ${SANS}`;
-    b.fillText('ALARME  ·  CRONÓGRAFO', cx, IB.y + CH * 0.04);
+    b.fillText('ALARM  CHRONOGRAPH', cx, IB.y + CH * 0.04);
     b.font = `600 ${ls * 0.85}px ${SANS}`;
     b.fillStyle = 'rgba(233,231,225,0.75)';
-    b.fillText('CRISTAL LÍQUIDO · QUARTZO', cx, IB.y + IB.h - CH * 0.04);
+    b.fillText('LIQUID CRYSTAL · QUARTZ', cx, IB.y + IB.h - CH * 0.04);
     // accent stripes
     b.fillStyle = '#c8312a';
     b.fillRect(IB.x + IB.w * 0.3, IB.y + CH * 0.072, IB.w * 0.4, CH * 0.006);
@@ -312,7 +419,7 @@ function create(root, env) {
     // weekday legends above the pointer marks
     b.fillStyle = '#e9e7e1';
     b.font = `700 ${CH * 0.026}px ${SANS}`;
-    els.filter((e) => e.type === 'tri').forEach((e, i) => b.fillText(DIAS3[i], e.x, P.y - CH * 0.025));
+    els.filter((e) => e.type === 'tri').forEach((e, i) => b.fillText(DAYS2[i], e.x, P.y - CH * 0.025));
     // window recess
     b.fillStyle = '#0d0e0f';
     b.beginPath();
@@ -366,44 +473,102 @@ function create(root, env) {
     f.fillStyle = ish;
     f.fillRect(P.x, P.y, P.w, P.h * 0.12);
     f.restore();
-    return { w, h, dpr, g, els, back, panels, front };
+    return { w, h, dpr, g, els, back, bare, buttons, panels, front };
   }
 
-  function frame(t) {
-    if (!S) return;
-    const now = performance.now();
-    const light = now < lightUntil;
-    const hh = displayHour(t.h, env.h24);
-    const H = env.h24 ? pad2(hh) : String(hh).padStart(2, ' ');
-    const colon = t.milli < 500;
-    const key = `${H}${t.m}${t.s}${colon}${light}${t.day}${env.h24}`;
-    if (key === lastKey) return;
-    lastKey = key;
-    const M = pad2(t.m);
-    const Sx = pad2(t.s);
-    const D = String(t.day).padStart(2, ' ');
-    const Mo = String(t.month + 1).padStart(2, ' ');
-    const lit = {
+  // What the display shows in each mode.
+  function readout(t, now) {
+    const wallNow = Date.now();
+    const ring = fx.ringing();
+    const flash = (wallNow % 1000) < 500;
+    const al = fx.alarm();
+    const lit = { pm: false, h24: false, bell: al.on && !(ring?.kind === 'alarm' && !flash), spl: false };
+    let H;
+    let M;
+    let Sx;
+    let top = ['', '', '', ''];
+    let dot = false;
+    let colon = true;
+    if (mode === 'time') {
+      const hh = displayHour(t.h, env.h24);
+      H = env.h24 ? pad2(hh) : String(hh).padStart(2, ' ');
+      M = pad2(t.m);
+      Sx = pad2(t.s);
+      top = [...String(t.day).padStart(2, ' '), ...String(t.month + 1).padStart(2, ' ')];
+      dot = true;
+      colon = t.milli < 500;
+      lit.pm = !env.h24 && t.h >= 12;
+      lit.h24 = env.h24;
+      lit[`wd${t.wday}`] = true;
+    } else if (mode === 'chr') {
+      let v = fx.swElapsed(wallNow);
+      if (split && (now > split.until || !fx.swRunning())) split = null;
+      if (split) v = split.value;
+      const cs = Math.floor(v / 10);
+      const hrs = Math.floor(cs / 360000);
+      H = pad2(Math.floor(cs / 6000) % 60);
+      M = pad2(Math.floor(cs / 100) % 60);
+      Sx = pad2(cs % 100);
+      top = split ? ['S', 'P', ...String(split.lap % 100).padStart(2, ' ')] : ['S', 't', ...(hrs ? String(hrs % 100).padStart(2, ' ') : '  ')];
+      lit.spl = Boolean(split);
+    } else if (mode === 'tmr') {
+      const total = Math.ceil(fx.tmRemaining(wallNow) / 1000);
+      H = String(Math.floor(total / 3600)).padStart(2, ' ');
+      M = pad2(Math.floor(total / 60) % 60);
+      Sx = pad2(total % 60);
+      top = ['t', 'r', ' ', ' '];
+      colon = !fx.tmRunning() || (wallNow % 1000) < 500;
+      if (ring?.kind === 'timer' && !flash) H = M = Sx = '  ';
+    } else {
+      const hh = displayHour(al.h, env.h24);
+      H = env.h24 ? pad2(hh) : String(hh).padStart(2, ' ');
+      M = pad2(al.m);
+      Sx = '  ';
+      top = ['A', 'L', ...(al.on ? 'on' : '--')];
+      lit.pm = !env.h24 && al.h >= 12;
+      lit.h24 = env.h24;
+    }
+    Object.assign(lit, {
       h1: H[0],
       h2: H[1],
       m1: M[0],
       m2: M[1],
       s1: Sx[0],
       s2: Sx[1],
-      d1: D[0],
-      d2: D[1],
-      o1: Mo[0],
-      o2: Mo[1],
-      dot: true,
+      d1: top[0],
+      d2: top[1],
+      o1: top[2],
+      o2: top[3],
+      dot,
       colon,
-      pm: !env.h24 && t.h >= 12,
-      h24: env.h24,
-      bell: true,
-      note: false,
-      [`wd${t.wday}`]: true,
-    };
+    });
+    return lit;
+  }
+
+  function frame(t) {
+    if (!S) return;
+    const now = performance.now();
+    if (hold) {
+      if (!repeatable(hold.id)) hold = null;
+      else
+        while (hold && now >= hold.next) {
+          stepHeld(hold.id, now - hold.t0 > 2600);
+          hold.next += 75;
+          pressed = { id: hold.id, until: now + 120 };
+        }
+    }
+    // the alarm setting gives up after a minute untouched, like a real watch
+    if (mode === 'alm' && now - lastPress > 60000) mode = 'time';
+    const light = now < lightUntil;
+    const down = pressed && now < pressed.until ? pressed.id : '';
+    const lit = readout(t, now);
+    let key = `${mode}${light}${down}`;
+    for (const k in lit) key += `${k}${lit[k]}`;
+    if (key === lastKey) return;
+    lastKey = key;
     const x = ctx;
     x.drawImage(S.back.canvas, 0, 0, S.w, S.h);
+    if (down) pushIn(x, S.buttons.find((b) => b.id === down));
     x.drawImage(S.panels[light ? 1 : 0].canvas, 0, 0, S.w, S.h);
     const P = S.g.P;
     x.save();
@@ -420,7 +585,27 @@ function create(root, env) {
     for (const e of S.els) drawEl(x, e, lit, true);
     x.restore();
     x.drawImage(S.front.canvas, 0, 0, S.w, S.h);
-    void clamp;
+  }
+
+  // A pusher held in: patch the desk back over it and draw it sunk into the case.
+  function pushIn(x, b) {
+    const d = S.dpr;
+    const pad = b.bh * 0.6;
+    const rx = b.sx < 0 ? b.bx - pad : b.edge;
+    const rw = b.sx < 0 ? b.edge - rx : b.bx + b.bw + pad - b.edge;
+    const ry = b.by - pad;
+    const rh = b.bh + pad * 2;
+    x.drawImage(S.bare.canvas, rx * d, ry * d, rw * d, rh * d, rx, ry, rw, rh);
+    x.save();
+    x.beginPath();
+    x.rect(rx, ry, rw, rh);
+    x.clip();
+    button(x, b.bx - b.sx * b.bw * 0.45, b.by, b.bw, b.bh, 0.4);
+    x.restore();
+  }
+
+  function shows() {
+    return SHOWS[mode];
   }
 
   return {
@@ -430,10 +615,18 @@ function create(root, env) {
       lastKey = '';
     },
     frame,
+    shows,
     destroy() {
       S = null;
     },
   };
 }
+
+const SHOWS = {
+  time: new Set(['al']),
+  chr: new Set(['sw', 'al']),
+  tmr: new Set(['tm', 'al']),
+  alm: new Set(['al']),
+};
 
 export default { create };
