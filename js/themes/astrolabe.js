@@ -1,4 +1,4 @@
-// Astrolábio — an astronomical clock in the manner of the old town-hall clocks. The
+// Astrolabe — an astronomical clock in the manner of the old town-hall clocks. The
 // plate is a stereographic projection of the sky for the viewer's latitude (guessed
 // from the time zone): blue day sky above the horizon, the bands of twilight, night,
 // and the curved lines of the twelve unequal hours. Over it turns the rete — the
@@ -17,20 +17,20 @@ const GOLD_DARK = '#7a5418';
 
 // name, RA°, Dec°
 const STARS = [
-  ['Sírius', 101.29, -16.72],
-  ['Canopo', 95.99, -52.7],
-  ['Arcturo', 213.92, 19.18],
+  ['Sirius', 101.29, -16.72],
+  ['Canopus', 95.99, -52.7],
+  ['Arcturus', 213.92, 19.18],
   ['Vega', 279.23, 38.78],
-  ['Capela', 79.17, 46.0],
+  ['Capella', 79.17, 46.0],
   ['Rigel', 78.63, -8.2],
-  ['Prócion', 114.83, 5.22],
+  ['Procyon', 114.83, 5.22],
   ['Betelgeuse', 88.79, 7.41],
-  ['Aldebarã', 68.98, 16.51],
-  ['Espiga', 201.3, -11.16],
+  ['Aldebaran', 68.98, 16.51],
+  ['Spica', 201.3, -11.16],
   ['Altair', 297.7, 8.87],
   ['Deneb', 310.36, 45.28],
-  ['Régulo', 152.09, 11.97],
-  ['Pólux', 116.33, 28.03],
+  ['Regulus', 152.09, 11.97],
+  ['Pollux', 116.33, 28.03],
   ['Achernar', 24.43, -57.24],
   ['Rigil Kent.', 219.9, -60.83],
   ['Acrux', 186.65, -63.1],
@@ -402,9 +402,9 @@ function create(root) {
     void R;
   }
 
-  const MESES_UP = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+  const MONTHS_UP = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
   const MONTH_DAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  const DIAS_UP = ['DOMINGO', 'SEGUNDA-FEIRA', 'TERÇA-FEIRA', 'QUARTA-FEIRA', 'QUINTA-FEIRA', 'SEXTA-FEIRA', 'SÁBADO'];
+  const DAYS_UP = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
   // the turning calendar disc: day ticks, month names, and the signs of the zodiac
   function calendarDisc(r, dpr) {
@@ -424,7 +424,7 @@ function create(root) {
     const angOf = (day) => (day / year) * TAU - Math.PI / 2; // day 0 = 1 January at the top
     // month bands
     let d0 = 0;
-    MESES_UP.forEach((name, i) => {
+    MONTHS_UP.forEach((name, i) => {
       const d1 = d0 + MONTH_DAYS[i];
       x.fillStyle = i % 2 ? 'rgba(160,40,30,0.55)' : 'rgba(10,20,45,0.45)';
       x.beginPath();
@@ -912,8 +912,8 @@ function create(root) {
       x.font = `600 ${r * 0.24}px ${SERIF}`;
       x.fillText(String(t.day), cal.x, cal.y - r * 0.02);
       x.font = `600 ${r * 0.055}px ${SERIF}`;
-      x.fillText(DIAS_UP[t.wday], cal.x, cal.y - r * 0.22);
-      x.fillText(`${MESES_UP[t.month]} · ${t.year}`, cal.x, cal.y + r * 0.2);
+      x.fillText(DAYS_UP[t.wday], cal.x, cal.y - r * 0.22);
+      x.fillText(`${MONTHS_UP[t.month]} · ${t.year}`, cal.x, cal.y + r * 0.2);
     }
 
     // moon hand (silver) and sun hand (gold)

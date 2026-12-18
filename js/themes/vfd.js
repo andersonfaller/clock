@@ -1,9 +1,10 @@
-// Fluorescente — a vacuum fluorescent display behind smoked acrylic. Phosphor
+// Fluorescent — a vacuum fluorescent display behind smoked acrylic. Phosphor
 // segments glow blue-green under a fine control grid; the tungsten filaments are
-// stretched across the glass; unlit segments and labels remain faintly visible.
+// stretched across the glass; unlit segments and labels remain faintly visible. The
+// ALARM annunciator lights when the alarm is set.
 import { layer, surface, grain, roundRect, CONDENSED, TAU } from '../lib/canvas.js';
 import { SEG_DIGITS, segmentPolys, polyPath } from '../lib/fonts.js';
-import { DIAS3, MESES3, displayHour, pad2 } from '../time.js';
+import { DAYS3, MONTHS3, displayHour, pad2 } from '../time.js';
 
 const ON = '#8affea';
 const GLOW = 'rgba(30,255,196,0.95)';
@@ -35,9 +36,9 @@ function create(root, env) {
     const v = DH / 100;
     if (!portrait) {
       // top row: weekdays
-      DIAS3.forEach((d, i) => els.push({ type: 'label', text: d, key: `wd${i}`, x: X + u * (9 + i * 9.2), y: Y + v * 14, s: v * 6.5 }));
-      els.push({ type: 'label', text: 'ALARME', key: 'none', x: X + u * 80, y: Y + v * 14, s: v * 6 });
-      els.push({ type: 'icon', icon: 'bell', key: 'none', x: X + u * 90, y: Y + v * 13.2, s: v * 7 });
+      DAYS3.forEach((d, i) => els.push({ type: 'label', text: d, key: `wd${i}`, x: X + u * (9 + i * 9.2), y: Y + v * 14, s: v * 6.5 }));
+      els.push({ type: 'label', text: 'ALARM', key: 'al', x: X + u * 80, y: Y + v * 14, s: v * 6 });
+      els.push({ type: 'icon', icon: 'bell', key: 'al', x: X + u * 90, y: Y + v * 13.2, s: v * 7 });
       // big digits
       const dh = v * 50;
       const dw = dh * 0.56;
@@ -53,14 +54,14 @@ function create(root, env) {
       els.push({ type: 'label', text: 'PM', key: 'pm', x: X + u * 91, y: y0 + v * 4, s: v * 6 });
       els.push({ type: 'label', text: '24H', key: 'h24', x: X + u * 86.5, y: y0 + v * 13, s: v * 5.5 });
       // bottom: months, date and the seconds bar
-      MESES3.forEach((m, i) => els.push({ type: 'label', text: m, key: `mo${i}`, x: X + u * (8 + i * 5.6), y: Y + v * 84, s: v * 5 }));
+      MONTHS3.forEach((m, i) => els.push({ type: 'label', text: m, key: `mo${i}`, x: X + u * (8 + i * 5.6), y: Y + v * 84, s: v * 5 }));
       const dd = v * 9;
       els.push({ type: 'digit', key: 'd1', x: X + u * 76, y: Y + v * 79.5, w: dd * 0.56, h: dd, thin: true });
       els.push({ type: 'digit', key: 'd2', x: X + u * 79.4, y: Y + v * 79.5, w: dd * 0.56, h: dd, thin: true });
       for (let i = 0; i < 4; i++) els.push({ type: 'digit', key: `y${i}`, x: X + u * (84.2 + i * 3.4), y: Y + v * 79.5, w: dd * 0.56, h: dd, thin: true });
       for (let i = 0; i < 60; i++) els.push({ type: 'bar', key: `b${i}`, x: X + u * (7 + i * 1.433), y: Y + v * 92, w: u * 1.05, h: v * 2.6 });
     } else {
-      DIAS3.forEach((d, i) => els.push({ type: 'label', text: d, key: `wd${i}`, x: X + u * (10 + (i % 4) * 22 + (i >= 4 ? 11 : 0)), y: Y + v * (7 + (i >= 4 ? 5 : 0)), s: v * 3.6 }));
+      DAYS3.forEach((d, i) => els.push({ type: 'label', text: d, key: `wd${i}`, x: X + u * (10 + (i % 4) * 22 + (i >= 4 ? 11 : 0)), y: Y + v * (7 + (i >= 4 ? 5 : 0)), s: v * 3.6 }));
       const dh = v * 31;
       const dw = dh * 0.56;
       ['h1', 'h2'].forEach((k, i) => els.push({ type: 'digit', key: k, x: X + u * (14 + i * 39), y: Y + v * 17, w: dw, h: dh }));
@@ -71,6 +72,7 @@ function create(root, env) {
       els.push({ type: 'label', text: 'AM', key: 'am', x: X + u * 15, y: Y + v * 88, s: v * 3.4 });
       els.push({ type: 'label', text: 'PM', key: 'pm', x: X + u * 15, y: Y + v * 93, s: v * 3.4 });
       els.push({ type: 'label', text: '24H', key: 'h24', x: X + u * 84, y: Y + v * 90.5, s: v * 3.4 });
+      els.push({ type: 'icon', icon: 'bell', key: 'al', x: X + u * 84, y: Y + v * 84.5, s: v * 3.6 });
       for (let i = 0; i < 60; i++) els.push({ type: 'bar', key: `b${i}`, x: X + u * (7 + i * 1.433), y: Y + v * 98, w: u * 1.05, h: v * 1.3 });
     }
     return { X, Y, DW, DH, els, u, v, portrait };
@@ -265,7 +267,10 @@ function create(root, env) {
     const D = pad2(t.day);
     const Yr = String(t.year);
     const colon = t.milli < 500;
-    const key = `${H}${M}${Sx}${D}${t.month}${t.wday}${colon}${env.h24}`;
+    // the alarm annunciator follows the alarm, and flashes while it rings
+    const ring = env.fx.ringing();
+    const al = env.fx.alarm().on && !(ring?.kind === 'alarm' && colon);
+    const key = `${H}${M}${Sx}${D}${t.month}${t.wday}${colon}${env.h24}${al}`;
     if (key === lastKey) return;
     lastKey = key;
     const lit = {
@@ -281,6 +286,7 @@ function create(root, env) {
       am: !env.h24 && t.h < 12,
       pm: !env.h24 && t.h >= 12,
       h24: env.h24,
+      al,
       [`wd${t.wday}`]: true,
       [`mo${t.month}`]: true,
     };

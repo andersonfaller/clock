@@ -1,8 +1,8 @@
-// Matriz de LED — a sign made of individual red LEDs. The time is set in a chunky 5×7
+// LED matrix — a sign made of individual red LEDs. The time is set in a chunky 5×7
 // face at double size; below it a ticker steps the date along, one column at a time.
 import { layer, surface, grain, roundRect, TAU } from '../lib/canvas.js';
 import { columns57 } from '../lib/fonts.js';
-import { DIAS, MESES, displayHour, pad2 } from '../time.js';
+import { DAYS, MONTHS, displayHour, pad2 } from '../time.js';
 import { makeRng } from '../lib/rng.js';
 
 function create(root, env) {
@@ -159,7 +159,7 @@ function create(root, env) {
     const hh = displayHour(t.h, env.h24);
     const H = env.h24 ? pad2(hh) : String(hh).padStart(2, ' ');
     const colon = t.milli < 500;
-    const text = `${DIAS[t.wday]}, ${t.day} de ${MESES[t.month]} de ${t.year}   ·   `.toUpperCase();
+    const text = `${DAYS[t.wday]}, ${MONTHS[t.month]} ${t.day}, ${t.year}   ·   `.toUpperCase();
     if (text !== tickerText) {
       tickerText = text;
       tickerCols = columns57(text + text, 1);

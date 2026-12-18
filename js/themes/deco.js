@@ -1,4 +1,4 @@
-// Art déco — a mantel clock in black onyx and gilt: an octagonal stepped case with a
+// Art Deco — a mantel clock in black onyx and gilt: an octagonal stepped case with a
 // fan-shaped crest, streamline "speed lines" at the sides, a champagne sunburst dial
 // with a rising-sun fan, tall numerals on a black chapter ring, stepped hands.
 import { layer, surface, grain, TAU, clamp, ease } from '../lib/canvas.js';

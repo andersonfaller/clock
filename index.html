@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,34 +7,95 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Um relógio que ocupa a janela inteira, em muitos estilos: digitais, analógicos com o mecanismo à mostra e artísticos.">
-  <title>Relógio</title>
+  <meta name="description" content="A clock that fills the whole window, in many styles: digital displays, analog watches with their movements on show, and art movements — with a stopwatch, timer and alarm.">
+  <title>Clock</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main id="stage" aria-label="Relógio"></main>
+  <main id="stage" aria-label="Clock"></main>
 
-  <div id="ui" aria-label="Controles">
-    <button id="btn-style" class="ui-btn" type="button" aria-label="Escolher estilo" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel">
+  <div id="ui" aria-label="Controls">
+    <button id="btn-fx" class="ui-btn" type="button" aria-label="Stopwatch, timer and alarm" aria-haspopup="dialog" aria-expanded="false" aria-controls="fx-panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 3h4M12 3v2.5M18.2 6.8l1.3-1.3"/></svg>
+    </button>
+    <button id="btn-style" class="ui-btn" type="button" aria-label="Choose a style" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg>
     </button>
-    <button id="btn-fs" class="ui-btn" type="button" aria-label="Tela cheia">
+    <button id="btn-fs" class="ui-btn" type="button" aria-label="Full screen">
       <svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
       <svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
     </button>
   </div>
 
-  <div id="panel" role="dialog" aria-label="Estilos do relógio" hidden>
+  <div id="panel" class="pop" role="dialog" aria-label="Clock styles" hidden>
     <div id="panel-groups"></div>
     <div id="panel-opts"></div>
+  </div>
+
+  <div id="fx-panel" class="pop" role="dialog" aria-label="Stopwatch, timer and alarm" hidden>
+    <div class="tabs" role="tablist" aria-label="Function">
+      <button type="button" role="tab" id="tab-sw" data-tab="sw" aria-controls="pane-sw" aria-selected="true">Stopwatch</button>
+      <button type="button" role="tab" id="tab-tm" data-tab="tm" aria-controls="pane-tm" aria-selected="false" tabindex="-1">Timer</button>
+      <button type="button" role="tab" id="tab-al" data-tab="al" aria-controls="pane-al" aria-selected="false" tabindex="-1">Alarm</button>
+    </div>
+
+    <section id="pane-sw" class="pane" role="tabpanel" aria-labelledby="tab-sw">
+      <div class="readout" id="sw-read" aria-live="off">00:00<small>.00</small></div>
+      <div class="acts">
+        <button type="button" class="act" id="sw-b">Reset</button>
+        <button type="button" class="act go" id="sw-a">Start</button>
+      </div>
+      <ol class="laps" id="sw-laps" aria-label="Laps"></ol>
+    </section>
+
+    <section id="pane-tm" class="pane" role="tabpanel" aria-labelledby="tab-tm" hidden>
+      <div class="readout" id="tm-read" aria-live="off">5:00</div>
+      <div class="meter" aria-hidden="true"><i id="tm-bar"></i></div>
+      <div class="presets" id="tm-presets" role="group" aria-label="Presets"></div>
+      <div class="nudges" role="group" aria-label="Adjust">
+        <button type="button" class="chip" data-add="-60000" aria-label="One minute less">−1 min</button>
+        <button type="button" class="chip" data-add="10000" aria-label="Ten seconds more">+10 s</button>
+        <button type="button" class="chip" data-add="60000" aria-label="One minute more">+1 min</button>
+      </div>
+      <div class="acts">
+        <button type="button" class="act" id="tm-b">Reset</button>
+        <button type="button" class="act go" id="tm-a">Start</button>
+      </div>
+    </section>
+
+    <section id="pane-al" class="pane" role="tabpanel" aria-labelledby="tab-al" hidden>
+      <div class="al-row">
+        <label class="sr-only" for="al-time">Alarm time</label>
+        <input type="time" id="al-time" value="07:00" required>
+        <button type="button" class="switch" id="al-on" role="switch" aria-checked="false" aria-label="Alarm on"><i></i></button>
+      </div>
+      <p class="note" id="al-note">Off</p>
+      <div class="acts">
+        <button type="button" class="act" id="al-test">Test sound</button>
+      </div>
+    </section>
+
+    <p class="hint" id="fx-hint">Space start / stop · R lap / reset</p>
+  </div>
+
+  <div id="fx-hud" aria-hidden="true"></div>
+
+  <div id="ring" role="alertdialog" aria-labelledby="ring-title" aria-describedby="ring-sub" hidden>
+    <svg class="ring-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-1.6-2.2V10a4.4 4.4 0 0 0-8.8 0v4.8z"/><path d="M10.2 19.5a2 2 0 0 0 3.6 0"/></svg>
+    <div class="ring-text">
+      <strong id="ring-title">Time’s up</strong>
+      <span id="ring-sub"></span>
+    </div>
+    <button type="button" class="act" id="ring-snooze">Snooze 5 min</button>
+    <button type="button" class="act go" id="ring-stop">Stop</button>
   </div>
 
   <div id="toast" aria-hidden="true"></div>
   <div id="sr-time" class="sr-only" role="status" aria-live="polite"></div>
 
-  <noscript><p style="color:#ccc;font:16px system-ui;text-align:center;margin-top:40vh">Este relógio precisa de JavaScript.</p></noscript>
+  <noscript><p style="color:#ccc;font:16px system-ui;text-align:center;margin-top:40vh">This clock needs JavaScript.</p></noscript>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -355,7 +355,7 @@ function create(root) {
       x.stroke();
     }
     x.font = `italic 500 ${R * 0.07}px ${SERIF}`;
-    x.fillText('Memória', 0, -R * 0.36);
+    x.fillText('Memory', 0, -R * 0.36);
     return sp;
   }
 

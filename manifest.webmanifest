@@ -1,8 +1,8 @@
 {
-  "name": "Relógio",
-  "short_name": "Relógio",
-  "description": "Um relógio que ocupa a janela inteira, em muitos estilos.",
-  "lang": "pt-BR",
+  "name": "Clock",
+  "short_name": "Clock",
+  "description": "A clock that fills the whole window, in many styles, with a stopwatch, timer and alarm.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

@@ -1,9 +1,9 @@
-// Palhetas — a split-flap board. Each module owns a ring of printed flaps and can only
+// Split-flap — a split-flap board. Each module owns a ring of printed flaps and can only
 // move forward, so a change flips through every flap in between, as on a station board.
 // The upper half of the old flap falls over the hinge and becomes the lower half of the
 // new one.
 import { layer, surface, clamp, grain, roundRect, CONDENSED } from '../lib/canvas.js';
-import { DIAS3, MESES3, displayHour, pad2 } from '../time.js';
+import { DAYS3, MONTHS3, displayHour, pad2 } from '../time.js';
 
 const DIGITS = '0123456789'.split('');
 
@@ -26,10 +26,10 @@ function create(root, env) {
     m2: mod(DIGITS, 'big'),
     s1: mod('012345'.split(''), 'small'),
     s2: mod(DIGITS, 'small'),
-    wd: mod(DIAS3, 'word'),
+    wd: mod(DAYS3, 'word'),
     d1: mod(['0', '1', '2', '3'], 'date'),
     d2: mod(DIGITS, 'date'),
-    mo: mod(MESES3, 'word'),
+    mo: mod(MONTHS3, 'word'),
   };
   modules = Object.values(M);
 
@@ -238,11 +238,11 @@ function create(root, env) {
     const ss = pad2(t.s);
     setTarget(M.s1, ss[0]);
     setTarget(M.s2, ss[1]);
-    setTarget(M.wd, DIAS3[t.wday]);
+    setTarget(M.wd, DAYS3[t.wday]);
     const dd = pad2(t.day);
     setTarget(M.d1, dd[0]);
     setTarget(M.d2, dd[1]);
-    setTarget(M.mo, MESES3[t.month]);
+    setTarget(M.mo, MONTHS3[t.month]);
     if (first) {
       // arrive already showing the time
       for (const m of modules) m.idx = m.target;

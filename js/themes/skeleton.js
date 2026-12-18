@@ -1,4 +1,4 @@
-// Esqueleto — an open-worked mechanical movement, running.
+// Skeleton — an open-worked mechanical movement, running.
 // The gear train keeps real ratios: barrel 84 → centre pinion 12, centre wheel 80 →
 // third pinion 10, third wheel 75 → fourth pinion 10 (so the fourth wheel turns once a
 // minute and carries the small seconds), fourth wheel 70 → escape pinion 7, a 15-tooth
@@ -463,8 +463,8 @@ function create(root) {
     x.restore();
 
     // engraving on the plate ring, upper left
-    arcText(x, cx, cy, R * 0.858, deg(-128), 'FEITO À MÃO  ·  VINTE E CINCO RUBIS', R * 0.03);
-    arcText(x, cx, cy, R * 0.858, deg(-52), 'CALIBRE 25 · 18 000 A/H', R * 0.026);
+    arcText(x, cx, cy, R * 0.858, deg(-128), 'HAND FINISHED  ·  TWENTY-FIVE JEWELS', R * 0.03);
+    arcText(x, cx, cy, R * 0.858, deg(-52), 'CALIBRE 25 · 18,000 VPH', R * 0.026);
     return sf;
   }
 

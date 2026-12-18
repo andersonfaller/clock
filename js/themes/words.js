@@ -1,81 +1,76 @@
-// Palavras — the time spelled out in Portuguese on a grid of letters, to five minutes;
+// Word clock — the time spelled out in English on a grid of letters, to five minutes;
 // the four dots in the corners count the minutes in between.
 import { pad2 } from '../time.js';
 
 const GRID = [
-  'ÉKSÃOUMADUASP',
-  'TRÊSLQUATROVB',
-  'CINCOSEISSETE',
-  'OITONOVEXDEZB',
-  'ONZERMEIO-DIA',
-  'MEIA-NOITERSY',
-  'HORASLEJVINTE',
-  'TRINTAKMEIARZ',
-  'QUARENTABDEZS',
-  'CINQUENTAOEUL',
-  'QUINZEMCINCOT',
+  'ITEISVHALFMX',
+  'AZQUARTERDCY',
+  'TWENTYFIVEXW',
+  'TENOPASTBTOK',
+  'ONETWOTHREEL',
+  'FOURFIVESIXQ',
+  'SEVENEIGHTUY',
+  'NINEKTWELVEX',
+  'TENELEVENRXU',
+  'MIDNIGHTNOON',
+  'TIMEXO’CLOCK',
 ];
 
 // [row, start, length]
 const W = {
-  É: [0, 0, 1],
-  SÃO: [0, 2, 3],
-  UMA: [0, 5, 3],
-  DUAS: [0, 8, 4],
-  TRÊS: [1, 0, 4],
-  QUATRO: [1, 5, 6],
-  CINCO_H: [2, 0, 5],
-  SEIS: [2, 5, 4],
-  SETE: [2, 9, 4],
-  OITO: [3, 0, 4],
-  NOVE: [3, 4, 4],
-  DEZ_H: [3, 9, 3],
-  ONZE: [4, 0, 4],
-  MEIODIA: [4, 5, 8],
-  MEIANOITE: [5, 0, 10],
-  HORA: [6, 0, 4],
-  HORAS: [6, 0, 5],
-  E: [6, 6, 1],
-  VINTE: [6, 8, 5],
-  TRINTA: [7, 0, 6],
-  MEIA: [7, 7, 4],
-  QUARENTA: [8, 0, 8],
-  DEZ: [8, 9, 3],
-  CINQUENTA: [9, 0, 9],
-  E2: [9, 10, 1],
-  QUINZE: [10, 0, 6],
-  CINCO: [10, 7, 5],
+  IT: [0, 0, 2],
+  IS: [0, 3, 2],
+  HALF: [0, 6, 4],
+  A: [1, 0, 1],
+  QUARTER: [1, 2, 7],
+  TWENTY: [2, 0, 6],
+  FIVE: [2, 6, 4],
+  TEN: [3, 0, 3],
+  PAST: [3, 4, 4],
+  TO: [3, 9, 2],
+  ONE: [4, 0, 3],
+  TWO: [4, 3, 3],
+  THREE: [4, 6, 5],
+  FOUR: [5, 0, 4],
+  FIVE_H: [5, 4, 4],
+  SIX: [5, 8, 3],
+  SEVEN: [6, 0, 5],
+  EIGHT: [6, 5, 5],
+  NINE: [7, 0, 4],
+  TWELVE: [7, 5, 6],
+  TEN_H: [8, 0, 3],
+  ELEVEN: [8, 3, 6],
+  MIDNIGHT: [9, 0, 8],
+  NOON: [9, 8, 4],
+  OCLOCK: [10, 5, 7],
 };
 
-const HOURS = ['UMA', 'DUAS', 'TRÊS', 'QUATRO', 'CINCO_H', 'SEIS', 'SETE', 'OITO', 'NOVE', 'DEZ_H', 'ONZE'];
+const HOURS = ['TWELVE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE_H', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN_H', 'ELEVEN'];
 const MINUTES = {
-  0: [],
-  5: ['CINCO'],
-  10: ['DEZ'],
-  15: ['QUINZE'],
-  20: ['VINTE'],
-  25: ['VINTE', 'E2', 'CINCO'],
-  30: ['MEIA'],
-  35: ['TRINTA', 'E2', 'CINCO'],
-  40: ['QUARENTA'],
-  45: ['QUARENTA', 'E2', 'CINCO'],
-  50: ['CINQUENTA'],
-  55: ['CINQUENTA', 'E2', 'CINCO'],
+  5: ['FIVE', 'PAST'],
+  10: ['TEN', 'PAST'],
+  15: ['A', 'QUARTER', 'PAST'],
+  20: ['TWENTY', 'PAST'],
+  25: ['TWENTY', 'FIVE', 'PAST'],
+  30: ['HALF', 'PAST'],
+  35: ['TWENTY', 'FIVE', 'TO'],
+  40: ['TWENTY', 'TO'],
+  45: ['A', 'QUARTER', 'TO'],
+  50: ['TEN', 'TO'],
+  55: ['FIVE', 'TO'],
 };
 
 export function phrase(h, m) {
   const m5 = Math.floor(m / 5) * 5;
-  const words = [];
-  const h12 = h % 12;
-  const special = h === 0 ? 'MEIANOITE' : h === 12 ? 'MEIODIA' : null;
-  const singular = special || h12 === 1;
-  words.push(singular ? 'É' : 'SÃO');
-  words.push(special || HOURS[h12 - 1]);
+  const words = ['IT', 'IS'];
   if (m5 === 0) {
-    if (!special) words.push(h12 === 1 ? 'HORA' : 'HORAS');
-  } else {
-    words.push('E', ...MINUTES[m5]);
+    if (h === 0) words.push('MIDNIGHT');
+    else if (h === 12) words.push('NOON');
+    else words.push(HOURS[h % 12], 'OCLOCK');
+    return words;
   }
+  const ref = m5 > 30 ? (h + 1) % 24 : h;
+  words.push(...MINUTES[m5], HOURS[ref % 12]);
   return words;
 }
 
