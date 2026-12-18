@@ -13,6 +13,7 @@ export const GROUPS = [
 
 export const THEMES = [
   { id: 'skeleton', name: 'Skeleton', group: 'analog', swatch: '#c9a45a', load: () => import('./skeleton.js') },
+  { id: 'chronograph', name: 'Chronograph', group: 'analog', swatch: '#5d6d82', shows: ['sw'], load: () => import('./chronograph.js') },
   { id: 'regulator', name: 'Regulator', group: 'analog', swatch: '#7a3b22', load: () => import('./regulator.js') },
   { id: 'guilloche', name: 'Guilloché', group: 'analog', swatch: '#c3c8cf', load: () => import('./guilloche.js') },
   { id: 'astrolabe', name: 'Astrolabe', group: 'analog', swatch: '#b08d3c', load: () => import('./astrolabe.js') },
