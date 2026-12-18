@@ -32,8 +32,10 @@ export const THEMES = [
   { id: 'dada', name: 'Dada', group: 'art', swatch: '#ad271d', load: () => import('./dada.js') },
   { id: 'surreal', name: 'Surreal', group: 'art', swatch: '#d9a066', load: () => import('./surreal.js') },
   { id: 'neoplastic', name: 'Neoplastic', group: 'art', swatch: '#1d4fa0', load: () => import('./destijl.js') },
+  { id: 'constructivist', name: 'Constructivist', group: 'art', swatch: '#c8102e', load: () => import('./constructivist.js') },
   { id: 'art-deco', name: 'Art Deco', group: 'art', swatch: '#c9a227', load: () => import('./deco.js') },
   { id: 'pop', name: 'Pop', group: 'art', swatch: '#ffd400', load: () => import('./pop.js') },
+  { id: 'op-art', name: 'Op art', group: 'art', swatch: '#111111', load: () => import('./opart.js') },
 ];
 
 // Earlier names of the styles, so old links and saved choices still work.
